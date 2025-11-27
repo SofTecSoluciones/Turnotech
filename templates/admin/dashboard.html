@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Panel Administrador - Sistema de Turnos{% endblock %}
+
+{% block styles %}
+<style>
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 15px;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    .stats-card h2 {
+        font-size: 3rem;
+        margin: 0;
+    }
+    .sidebar {
+        background: #f8f9fa;
+        min-height: calc(100vh - 56px);
+        padding: 20px 0;
+    }
+    .sidebar a {
+        display: block;
+        padding: 15px 20px;
+        color: #333;
+        text-decoration: none;
+        border-left: 3px solid transparent;
+    }
+    .sidebar a:hover, .sidebar a.active {
+        background: #e9ecef;
+        border-left-color: #667eea;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-2 sidebar">
+        <a href="{{ url_for('admin.dashboard') }}" class="active">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="{{ url_for('admin.usuarios') }}">
+            <i class="bi bi-people"></i> Usuarios
+        </a>
+        <a href="{{ url_for('admin.motivos') }}">
+            <i class="bi bi-list-check"></i> Motivos
+        </a>
+        <a href="{{ url_for('admin.reportes') }}">
+            <i class="bi bi-file-earmark-bar-graph"></i> Reportes
+        </a>
+        <a href="{{ url_for('admin.logs') }}">
+            <i class="bi bi-journal-text"></i> Logs
+        </a>
+        <hr>
+        <a href="{{ url_for('display.mostrar_turnos') }}" target="_blank">
+            <i class="bi bi-display"></i> Pantalla Turnos
+        </a>
+    </div>
+    
+    <div class="col-md-10">
+        <h2 class="mb-4">
+            <i class="bi bi-speedometer2"></i> Dashboard Administrativo
+        </h2>
+        
+        <div class="row">
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <h2>{{ estadisticas.total }}</h2>
+                    <p>Total Turnos Hoy</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <h2>{{ estadisticas.en_espera }}</h2>
+                    <p>En Espera</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <h2>{{ estadisticas.finalizados }}</h2>
+                    <p>Finalizados</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                    <h2>{{ estadisticas.prioritarios }}</h2>
+                    <p>Prioritarios</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-graph-up"></i> Turnos por Hora</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="chartTurnosHora"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-info-circle"></i> Información del Sistema</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Usuarios Activos:</strong> {{ usuarios_activos }} / {{ usuarios_total }}</p>
+                        <p><strong>Turnos Pendientes:</strong> {{ turnos_pendientes }}</p>
+                        <p><strong>Promedio de Espera:</strong> {{ estadisticas.promedio_espera|int // 60 }} minutos</p>
+                        <p><strong>Promedio de Atención:</strong> {{ estadisticas.promedio_atencion|int // 60 }} minutos</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('chartTurnosHora').getContext('2d');
+const datos = {{ turnos_por_hora | tojson }};
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: datos.map(d => d.hora + ':00'),
+        datasets: [{
+            label: 'Turnos',
+            data: datos.map(d => d.cantidad),
+            backgroundColor: 'rgba(102, 126, 234, 0.8)',
+            borderColor: 'rgba(102, 126, 234, 1)',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
+

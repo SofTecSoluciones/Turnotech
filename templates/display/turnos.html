@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turnos Llamados - Sistema de Turnos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        
+        .display-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: white;
+        }
+        
+        .header-display {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header-display h1 {
+            font-size: 4rem;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+        
+        .header-display .fecha-hora {
+            font-size: 1.5rem;
+            opacity: 0.9;
+        }
+        
+        .turno-principal {
+            background: white;
+            border-radius: 30px;
+            padding: 60px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            text-align: center;
+            min-width: 800px;
+            max-width: 1000px;
+            margin-bottom: 40px;
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .turno-principal.sin-turno {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .turno-numero {
+            font-size: 10rem;
+            font-weight: bold;
+            color: #667eea;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            margin: 20px 0;
+            line-height: 1;
+        }
+        
+        .turno-principal.sin-turno .turno-numero {
+            font-size: 4rem;
+            color: white;
+            opacity: 0.7;
+        }
+        
+        .turno-info {
+            font-size: 2rem;
+            color: #333;
+            margin-top: 30px;
+        }
+        
+        .turno-principal.sin-turno .turno-info {
+            color: white;
+            opacity: 0.8;
+        }
+        
+        .turno-info-item {
+            margin: 15px 0;
+        }
+        
+        .badge-prioritario {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 10px 30px;
+            border-radius: 50px;
+            font-size: 1.5rem;
+            display: inline-block;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+        
+        .historial-turnos {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 1200px;
+        }
+        
+        .turno-item {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px 30px;
+            min-width: 200px;
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            transition: transform 0.3s;
+        }
+        
+        .turno-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .turno-item .numero {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .turno-item .estado {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .pulso {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+        
+        .mensaje-espera {
+            font-size: 2.5rem;
+            margin-top: 30px;
+            opacity: 0.8;
+        }
+        
+        @media (max-width: 768px) {
+            .turno-principal {
+                min-width: auto;
+                width: 100%;
+                padding: 40px 20px;
+            }
+            
+            .turno-numero {
+                font-size: 6rem;
+            }
+            
+            .header-display h1 {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="display-container">
+        <div class="header-display">
+            <h1><i class="bi bi-megaphone-fill"></i> Turno Llamado</h1>
+            <div class="fecha-hora" id="fechaHora"></div>
+        </div>
+        
+        <div id="turnoPrincipal" class="turno-principal sin-turno">
+            <div class="turno-numero" id="numeroTurno">Esperando...</div>
+            <div class="turno-info" id="infoTurno">
+                <div class="mensaje-espera">No hay turnos en atención</div>
+            </div>
+        </div>
+        
+        <div class="historial-turnos" id="historialTurnos">
+            <!-- Se llenará con JavaScript -->
+        </div>
+    </div>
+    
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script>
+        let ultimoTurnoId = null;
+        
+        // Actualizar fecha y hora
+        function actualizarFechaHora() {
+            const now = new Date();
+            const opciones = {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            };
+            const fechaHora = now.toLocaleDateString('es-ES', opciones);
+            $('#fechaHora').text(fechaHora);
+        }
+        
+        // Actualizar turno actual
+        function actualizarTurno() {
+            $.ajax({
+                url: '/api/turnos/actual',
+                method: 'GET',
+                success: function(response) {
+                    const turno = response.turno;
+                    const container = $('#turnoPrincipal');
+                    
+                    if (turno) {
+                        // Si es un turno nuevo, agregar animación
+                        if (ultimoTurnoId !== turno.numero) {
+                            container.removeClass('sin-turno').addClass('pulso');
+                            setTimeout(() => container.removeClass('pulso'), 2000);
+                            ultimoTurnoId = turno.numero;
+                        }
+                        
+                        // Actualizar contenido
+                        container.removeClass('sin-turno');
+                        $('#numeroTurno').text(turno.numero);
+                        
+                        let infoHtml = '';
+                        if (turno.prioridad) {
+                            infoHtml += '<div class="badge-prioritario"><i class="bi bi-star-fill"></i> TURNO PRIORITARIO</div>';
+                        }
+                        infoHtml += `<div class="turno-info-item"><strong>Motivo:</strong> ${turno.motivo}</div>`;
+                        if (turno.operador) {
+                            infoHtml += `<div class="turno-info-item"><i class="bi bi-person-check"></i> Atendido por: ${turno.operador}</div>`;
+                        }
+                        if (turno.hora_inicio) {
+                            const hora = new Date(turno.hora_inicio).toLocaleTimeString('es-ES', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit'
+                            });
+                            infoHtml += `<div class="turno-info-item"><i class="bi bi-clock"></i> Llamado a las ${hora}</div>`;
+                        }
+                        
+                        $('#infoTurno').html(infoHtml);
+                    } else {
+                        // No hay turno en atención
+                        container.addClass('sin-turno');
+                        $('#numeroTurno').text('Esperando...');
+                        $('#infoTurno').html('<div class="mensaje-espera">No hay turnos en atención</div>');
+                        ultimoTurnoId = null;
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error al obtener turno:', error);
+                }
+            });
+        }
+        
+        // Actualizar historial de turnos recientes
+        function actualizarHistorial() {
+            $.ajax({
+                url: '/api/turnos?estado=EN ATENCIÓN&limit=5',
+                method: 'GET',
+                success: function(response) {
+                    const historial = $('#historialTurnos');
+                    historial.empty();
+                    
+                    if (response.turnos && response.turnos.length > 0) {
+                        response.turnos.forEach(function(turno) {
+                            const hora = turno.hora_inicio 
+                                ? new Date(turno.hora_inicio).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'})
+                                : '';
+                            
+                            const item = $(`
+                                <div class="turno-item">
+                                    <div class="numero">${turno.numero}</div>
+                                    <div class="estado">${hora ? 'Llamado: ' + hora : 'En atención'}</div>
+                                </div>
+                            `);
+                            
+                            if (turno.prioridad) {
+                                item.css('border-color', '#f5576c');
+                            }
+                            
+                            historial.append(item);
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error al obtener historial:', error);
+                }
+            });
+        }
+        
+        // Inicializar
+        $(document).ready(function() {
+            actualizarFechaHora();
+            actualizarTurno();
+            actualizarHistorial();
+            
+            // Actualizar cada 2 segundos
+            setInterval(function() {
+                actualizarTurno();
+                actualizarHistorial();
+            }, 2000);
+            
+            // Actualizar fecha/hora cada segundo
+            setInterval(actualizarFechaHora, 1000);
+        });
+    </script>
+</body>
+</html>
+

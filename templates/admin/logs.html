@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Logs - Administración{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-2 sidebar">
+        <a href="{{ url_for('admin.dashboard') }}">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="{{ url_for('admin.usuarios') }}">
+            <i class="bi bi-people"></i> Usuarios
+        </a>
+        <a href="{{ url_for('admin.motivos') }}">
+            <i class="bi bi-list-check"></i> Motivos
+        </a>
+        <a href="{{ url_for('admin.reportes') }}">
+            <i class="bi bi-file-earmark-bar-graph"></i> Reportes
+        </a>
+        <a href="{{ url_for('admin.logs') }}" class="active">
+            <i class="bi bi-journal-text"></i> Logs
+        </a>
+    </div>
+    
+    <div class="col-md-10">
+        <h2 class="mb-4"><i class="bi bi-journal-text"></i> Logs del Sistema</h2>
+        
+        <div class="card">
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Usuario</th>
+                            <th>Acción</th>
+                            <th>Descripción</th>
+                            <th>IP</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs.items %}
+                        <tr>
+                            <td>{{ log.id }}</td>
+                            <td>{{ log.usuario.nombre if log.usuario else 'Sistema' }}</td>
+                            <td><span class="badge bg-info">{{ log.accion }}</span></td>
+                            <td>{{ log.descripcion or '-' }}</td>
+                            <td>{{ log.ip_address or '-' }}</td>
+                            <td>{{ log.fecha.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                
+                <nav>
+                    <ul class="pagination">
+                        {% if logs.has_prev %}
+                        <li class="page-item"><a class="page-link" href="?page={{ logs.prev_num }}">Anterior</a></li>
+                        {% endif %}
+                        {% if logs.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ logs.next_num }}">Siguiente</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

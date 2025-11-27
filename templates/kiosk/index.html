@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Kiosko - Sistema de Turnos{% endblock %}
+
+{% block styles %}
+<style>
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 0;
+    }
+    .kiosk-container {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .kiosk-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        padding: 40px;
+        max-width: 600px;
+        width: 100%;
+    }
+    .btn-kiosk {
+        font-size: 1.5rem;
+        padding: 20px;
+        margin: 10px 0;
+        border-radius: 15px;
+        font-weight: bold;
+    }
+    .btn-prioridad {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border: none;
+        color: white;
+    }
+    .btn-prioridad:hover {
+        transform: scale(1.05);
+        color: white;
+    }
+    .turno-resultado {
+        display: none;
+        margin-top: 30px;
+        padding: 30px;
+        background: #f8f9fa;
+        border-radius: 15px;
+        text-align: center;
+    }
+    .numero-turno {
+        font-size: 4rem;
+        font-weight: bold;
+        color: #667eea;
+        margin: 20px 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="kiosk-container">
+    <div class="kiosk-card">
+        <h1 class="text-center mb-4">
+            <i class="bi bi-calendar-check-fill text-primary"></i><br>
+            Sistema de Turnos
+        </h1>
+        
+        <form id="formTurno">
+            <div class="mb-3">
+                <label class="form-label fw-bold">Tipo de Documento</label>
+                <select class="form-select form-select-lg" name="tipo_documento" required>
+                    <option value="">Seleccione...</option>
+                    {% for tipo in tipos_documento %}
+                    <option value="{{ tipo }}">{{ tipo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label fw-bold">Número de Documento</label>
+                <input type="text" class="form-control form-control-lg" name="documento" required>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label fw-bold">Motivo de Atención</label>
+                <select class="form-select form-select-lg" name="motivo_id" required>
+                    <option value="">Seleccione...</option>
+                    {% for motivo in motivos %}
+                    <option value="{{ motivo.id }}">{{ motivo.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="mb-3 form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="prioridad" name="prioridad" value="true">
+                <label class="form-check-label fw-bold" for="prioridad">
+                    <i class="bi bi-star-fill text-warning"></i> Turno Prioritario
+                    <small class="d-block text-muted">(Embarazo, Adulto Mayor, Discapacidad)</small>
+                </label>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-kiosk w-100">
+                <i class="bi bi-ticket-perforated"></i> Generar Turno
+            </button>
+        </form>
+        
+        <div id="turnoResultado" class="turno-resultado">
+            <h3>¡Turno Generado!</h3>
+            <div class="numero-turno" id="numeroTurno"></div>
+            <p><strong>Tipo:</strong> <span id="tipoTurno"></span></p>
+            <p><strong>Hora de Llegada:</strong> <span id="horaLlegada"></span></p>
+            <p><strong>Tiempo Estimado:</strong> <span id="tiempoEstimado"></span> minutos</p>
+            <button class="btn btn-success btn-lg mt-3" onclick="nuevoTurno()">
+                <i class="bi bi-plus-circle"></i> Nuevo Turno
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    console.log('✓ jQuery cargado, inicializando formulario...');
+    
+    const form = $('#formTurno');
+    if (form.length === 0) {
+        console.error('ERROR: No se encontró el formulario #formTurno');
+        return;
+    }
+    
+    form.on('submit', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        console.log('Formulario enviado');
+        
+        const tipoDocumento = $('select[name="tipo_documento"]').val();
+        const documento = $('input[name="documento"]').val();
+        const motivoId = $('select[name="motivo_id"]').val();
+        const prioridad = $('#prioridad').is(':checked');
+        
+        console.log('Datos:', {tipoDocumento, documento, motivoId, prioridad});
+        
+        if (!tipoDocumento || !documento || !motivoId) {
+            alert('Por favor complete todos los campos');
+            return false;
+        }
+        
+        const formData = new FormData();
+        formData.append('tipo_documento', tipoDocumento);
+        formData.append('documento', documento);
+        formData.append('motivo_id', motivoId);
+        formData.append('prioridad', prioridad ? 'true' : 'false');
+        
+        console.log('Enviando petición AJAX a /kiosk/generar-turno');
+        
+        $.ajax({
+            url: '/kiosk/generar-turno',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                console.log('Respuesta recibida:', response);
+                if (response && response.success) {
+                    console.log('✓ Turno creado exitosamente');
+                    $('#numeroTurno').text(response.turno.numero);
+                    $('#tipoTurno').text(response.turno.tipo);
+                    $('#horaLlegada').text(response.turno.hora_llegada);
+                    $('#tiempoEstimado').text(response.turno.tiempo_estimado);
+                    $('#turnoResultado').fadeIn();
+                    $('#formTurno')[0].reset();
+                } else {
+                    console.error('Error en respuesta:', response);
+                    alert('Error: ' + (response.message || 'Error desconocido'));
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error AJAX:', status, error);
+                console.error('Status code:', xhr.status);
+                console.error('Response:', xhr.responseText);
+                let errorMsg = 'Error al generar turno';
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    errorMsg = response.message || errorMsg;
+                } catch(e) {
+                    errorMsg = xhr.responseText || errorMsg;
+                }
+                alert(errorMsg);
+            }
+        });
+        
+        return false;
+    });
+    
+    console.log('✓ Formulario configurado correctamente');
+});
+
+function nuevoTurno() {
+    $('#turnoResultado').fadeOut();
+    $('#formTurno')[0].reset();
+}
+</script>
+{% endblock %}
+

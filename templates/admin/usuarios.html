@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Usuarios - Administración{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-2 sidebar">
+        <a href="{{ url_for('admin.dashboard') }}">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="{{ url_for('admin.usuarios') }}" class="active">
+            <i class="bi bi-people"></i> Usuarios
+        </a>
+        <a href="{{ url_for('admin.motivos') }}">
+            <i class="bi bi-list-check"></i> Motivos
+        </a>
+        <a href="{{ url_for('admin.reportes') }}">
+            <i class="bi bi-file-earmark-bar-graph"></i> Reportes
+        </a>
+        <a href="{{ url_for('admin.logs') }}">
+            <i class="bi bi-journal-text"></i> Logs
+        </a>
+        <hr>
+        <a href="{{ url_for('display.mostrar_turnos') }}" target="_blank">
+            <i class="bi bi-display"></i> Pantalla Turnos
+        </a>
+    </div>
+    
+    <div class="col-md-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-people"></i> Gestión de Usuarios</h2>
+            <a href="{{ url_for('admin.nuevo_usuario') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Nuevo Usuario
+            </a>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Usuario</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th>Último Acceso</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for usuario in usuarios %}
+                        <tr>
+                            <td>{{ usuario.id }}</td>
+                            <td>{{ usuario.nombre }}</td>
+                            <td>{{ usuario.usuario }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'danger' if usuario.rol == 'admin' else 'primary' if usuario.rol == 'operario' else 'info' }}">
+                                    {{ usuario.rol }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if usuario.activo %}
+                                <span class="badge bg-success">Activo</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactivo</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ usuario.ultimo_acceso.strftime('%Y-%m-%d %H:%M') if usuario.ultimo_acceso else 'Nunca' }}</td>
+                            <td>
+                                <a href="{{ url_for('admin.editar_usuario', user_id=usuario.id) }}" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if usuario.id != current_user.id %}
+                                <button class="btn btn-sm btn-danger" onclick="eliminarUsuario({{ usuario.id }})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function eliminarUsuario(userId) {
+    if (!confirm('¿Está seguro de eliminar este usuario?')) return;
+    
+    $.ajax({
+        url: `/admin/usuarios/eliminar/${userId}`,
+        method: 'POST',
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.message);
+            }
+        }
+    });
+}
+</script>
+{% endblock %}
+

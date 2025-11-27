@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Panel Operario - Sistema de Turnos{% endblock %}
+
+{% block styles %}
+<style>
+    .turno-actual {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+    }
+    .turno-card {
+        border-left: 4px solid;
+        margin-bottom: 10px;
+        transition: transform 0.2s;
+    }
+    .turno-card:hover {
+        transform: translateX(5px);
+    }
+    .turno-prioritario {
+        border-left-color: #f5576c;
+    }
+    .turno-normal {
+        border-left-color: #667eea;
+    }
+    .stats-card {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h2 class="mb-4">
+            <i class="bi bi-person-workspace"></i> Panel de Operario
+        </h2>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stats-card">
+            <h3 class="text-primary">{{ estadisticas.total }}</h3>
+            <p class="mb-0">Total Turnos</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <h3 class="text-warning">{{ estadisticas.en_espera }}</h3>
+            <p class="mb-0">En Espera</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <h3 class="text-success">{{ estadisticas.finalizados }}</h3>
+            <p class="mb-0">Finalizados</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <h3 class="text-danger">{{ estadisticas.prioritarios }}</h3>
+            <p class="mb-0">Prioritarios</p>
+        </div>
+    </div>
+</div>
+
+{% if turno_actual %}
+<div class="turno-actual">
+    <h3><i class="bi bi-person-check"></i> Turno en Atención</h3>
+    <h2 class="display-4">{{ turno_actual.numero_turno }}</h2>
+    <p><strong>Documento:</strong> {{ turno_actual.tipo_documento }} {{ turno_actual.documento }}</p>
+    <p><strong>Motivo:</strong> {{ turno_actual.motivo }}</p>
+    <button class="btn btn-light btn-lg" onclick="finalizarTurno({{ turno_actual.id }})">
+        <i class="bi bi-check-circle"></i> Finalizar Turno
+    </button>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <h4>No hay turno en atención</h4>
+    <button class="btn btn-primary btn-lg" onclick="siguienteTurno()">
+        <i class="bi bi-arrow-right-circle"></i> Llamar Siguiente Turno
+    </button>
+</div>
+{% endif %}
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <h4><i class="bi bi-star-fill text-danger"></i> Turnos Prioritarios</h4>
+        <div id="listaPrioritarios">
+            {% for turno in turnos_prioritarios %}
+            <div class="card turno-card turno-prioritario mb-2">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">{{ turno.numero_turno }}</h5>
+                            <small>{{ turno.tipo_documento }} {{ turno.documento }} - {{ turno.motivo }}</small>
+                        </div>
+                        <button class="btn btn-sm btn-primary" onclick="adelantarTurno({{ turno.id }})">
+                            <i class="bi bi-arrow-up-circle"></i> Adelantar
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-muted">No hay turnos prioritarios en espera</p>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <h4><i class="bi bi-list-ul text-primary"></i> Turnos Normales</h4>
+        <div id="listaNormales">
+            {% for turno in turnos_normales %}
+            <div class="card turno-card turno-normal mb-2">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">{{ turno.numero_turno }}</h5>
+                            <small>{{ turno.tipo_documento }} {{ turno.documento }} - {{ turno.motivo }}</small>
+                        </div>
+                        <button class="btn btn-sm btn-primary" onclick="adelantarTurno({{ turno.id }})">
+                            <i class="bi bi-arrow-up-circle"></i> Adelantar
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-muted">No hay turnos normales en espera</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function siguienteTurno() {
+    $.ajax({
+        url: '{{ url_for("operator.siguiente_turno") }}',
+        method: 'POST',
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.message);
+            }
+        }
+    });
+}
+
+function adelantarTurno(turnoId) {
+    if (!confirm('¿Desea adelantar este turno?')) return;
+    
+    $.ajax({
+        url: `/operator/adelantar-turno/${turnoId}`,
+        method: 'POST',
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.message);
+            }
+        }
+    });
+}
+
+function finalizarTurno(turnoId) {
+    if (!confirm('¿Desea finalizar este turno?')) return;
+    
+    $.ajax({
+        url: `/operator/finalizar-turno/${turnoId}`,
+        method: 'POST',
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.message);
+            }
+        }
+    });
+}
+
+// Actualizar cada 10 segundos
+setInterval(function() {
+    location.reload();
+}, 10000);
+</script>
+{% endblock %}
+
